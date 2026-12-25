@@ -9,7 +9,7 @@ description: "Conventions for RRC HTTP endpoints: response envelope, error codes
 - A test in `test/<resource>.routes.test.ts`, inside `describe('<METHOD> <path>')`
 - An entry in `docs/api/<service-folder-name>.md`, where `<service-folder-name>` is the name of the directory under `services/` that contains the route, under a `### <METHOD> <path>` heading
 
-Changing an endpoint means updating all three.
+Changing one means updating all three. Then run `node .claude/skills/api-conventions/scripts/check-endpoint.mjs <METHOD> <path>`; fix each FAIL.
 
 ### Response envelope
 
@@ -19,7 +19,6 @@ Changing an endpoint means updating all three.
 ### Error codes
 
 - `error` has the shape `{ "code": ..., "message": ..., "details"?: ... }`: `message` is diner-readable, `details` machine-readable.
-- Codes and statuses live in `ERROR_CODES`; e.g. `VALIDATION_FAILED` 400, `RESERVATION_NOT_FOUND` 404, `SLOT_UNAVAILABLE` 409.
 - Use a key from `ERROR_CODES` in `packages/shared/src/errors.ts`; add a new code there before using it. Report another diner's resource as `RESERVATION_NOT_FOUND`, not `FORBIDDEN`.
 
 ### Time handling

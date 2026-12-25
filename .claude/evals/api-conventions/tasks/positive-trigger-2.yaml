@@ -1,16 +1,18 @@
 id: positive-trigger-002
 name: Positive Trigger 2
-description: Second natural endpoint prompt that should trigger the skill.
+description: Implement a write endpoint with an ownership rule; the repo's own checker grades the result.
 tags:
   - positive-trigger
 inputs:
-  prompt: "I need to add a new endpoint that returns an error when a diner requests someone else's reservation. How should I write it?"
+  context:
+    fixture: fixtures
+  prompt: "Add DELETE /reservations/:reservationId to the reservations service so a diner can cancel their own reservation."
 expected:
   should_trigger: true
 graders:
-  - type: text
-    name: uses-skill-specifics
+  - type: program
+    name: check-endpoint
     config:
-      contains:
-        - "HttpError"
-        - "RESERVATION_NOT_FOUND"
+      command: node
+      args: ["skills/api-conventions/scripts/check-endpoint.mjs", "DELETE", "/reservations/:reservationId"]
+      timeout: 60

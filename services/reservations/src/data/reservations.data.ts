@@ -49,27 +49,22 @@ export function insertReservation(
   return reservation;
 }
 
-export function findReservationDetail(db: Database, id: string): ReservationDetail | undefined {
-  const row = db
-    .prepare(
-      `SELECT r.*, t.label AS table_label,
+type DetailRow = ReservationRow & {
+  table_label: string;
+  restaurant_name: string;
+  neighborhood: string;
+  city: string;
+  time_zone: string;
+  phone: string;
+};
+
+const DETAIL_SELECT = `SELECT r.*, t.label AS table_label,
               s.name AS restaurant_name, s.neighborhood, s.city, s.time_zone, s.phone
          FROM reservations r
          JOIN dining_tables t ON t.id = r.table_id
-         JOIN restaurants s ON s.id = r.restaurant_id
-        WHERE r.id = ?`,
-    )
-    .get(id) as
-    | (ReservationRow & {
-        table_label: string;
-        restaurant_name: string;
-        neighborhood: string;
-        city: string;
-        time_zone: string;
-        phone: string;
-      })
-    | undefined;
-  if (!row) return undefined;
+         JOIN restaurants s ON s.id = r.restaurant_id`;
+
+function toDetail(row: DetailRow): ReservationDetail {
   return {
     ...toReservation(row),
     tableLabel: row.table_label,
@@ -82,4 +77,24 @@ export function findReservationDetail(db: Database, id: string): ReservationDeta
       phone: row.phone,
     },
   };
+}
+
+export function findReservationDetail(db: Database, id: string): ReservationDetail | undefined {
+  const row = db.prepare(`${DETAIL_SELECT} WHERE r.id = ?`).get(id) as DetailRow | undefined;
+  return row && toDetail(row);
+}
+
+/** Confirmed reservations that start at or after `nowIso`, soonest first. */
+export function listUpcomingReservations(
+  db: Database,
+  dinerId: string,
+  nowIso: string,
+): ReservationDetail[] {
+  const rows = db
+    .prepare(
+      `${DETAIL_SELECT} WHERE r.diner_id = ? AND r.status = 'confirmed' AND r.starts_at >= ?
+        ORDER BY r.starts_at`,
+    )
+    .all(dinerId, nowIso) as DetailRow[];
+  return rows.map(toDetail);
 }

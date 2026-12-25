@@ -1,16 +1,18 @@
 id: positive-trigger-001
 name: Positive Trigger 1
-description: Natural endpoint-work prompt that should trigger the skill.
+description: Implement a read endpoint; the repo's own checker grades the result.
 tags:
   - positive-trigger
 inputs:
-  prompt: "I'm adding a POST /reservations route in the booking service. What do I need to include?"
+  context:
+    fixture: fixtures
+  prompt: "Add GET /reservations to the reservations service. It returns the logged-in diner's upcoming reservations."
 expected:
   should_trigger: true
 graders:
-  - type: text
-    name: uses-skill-specifics
+  - type: program
+    name: check-endpoint
     config:
-      contains:
-        - "sendData"
-        - "HttpError"
+      command: node
+      args: ["skills/api-conventions/scripts/check-endpoint.mjs", "GET", "/reservations"]
+      timeout: 60

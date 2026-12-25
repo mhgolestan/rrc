@@ -84,6 +84,13 @@ Body (`CreateReservationBody`):
 Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESTAURANT_NOT_FOUND`, `SLOT_IN_PAST`,
 `RESTAURANT_CLOSED`, `SLOT_UNAVAILABLE`.
 
+### GET /reservations
+
+**Auth.** The logged-in diner's upcoming reservations: `confirmed` and starting at or after the
+current time, soonest first. `200` with an array of `ReservationDetail` (empty if none).
+
+Errors: `UNAUTHENTICATED`.
+
 ### GET /reservations/:reservationId
 
 **Auth.** One of the logged-in diner's reservations, as a `ReservationDetail`.

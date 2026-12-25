@@ -35,6 +35,9 @@ export type GetAvailabilityQuery = z.infer<typeof GetAvailabilityQuery>;
 export const ReservationParams = z.object({ reservationId: id });
 export type ReservationParams = z.infer<typeof ReservationParams>;
 
+export const ListReservationsQuery = z.object({});
+export type ListReservationsQuery = z.infer<typeof ListReservationsQuery>;
+
 export const CreateReservationBody = z.object({
   restaurantId: id,
   startsAt: UtcInstant,

@@ -1,7 +1,7 @@
 import { insertDiner, insertReservation } from '@rrc/db/testing';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FRIDAY_7PM, setup, tokenFor, type TestContext } from './helpers.ts';
+import { FRIDAY_7PM, NOW, setup, tokenFor, type TestContext } from './helpers.ts';
 
 let ctx: TestContext;
 
@@ -95,6 +95,47 @@ describe('POST /reservations', () => {
       data: null,
       error: { code: 'UNAUTHENTICATED', message: 'Log in to continue.' },
     });
+  });
+});
+
+describe('GET /reservations', () => {
+  const seat = (startsAt: string, fields: Record<string, unknown> = {}) =>
+    insertReservation(ctx.db, {
+      restaurantId: 'test-bistro',
+      tableId: ctx.tables[0]!.id,
+      dinerId: ctx.diner.id,
+      startsAt,
+      endsAt: new Date(Date.parse(startsAt) + 90 * 60_000).toISOString(),
+      ...fields,
+    });
+
+  it("returns only the diner's confirmed future reservations, soonest first", async () => {
+    const later = seat('2026-12-09T01:00:00.000Z');
+    const sooner = seat(FRIDAY_7PM);
+    seat(new Date(NOW.getTime() - 86_400_000).toISOString()); // already started
+    seat('2026-12-07T01:00:00.000Z', { status: 'cancelled' });
+    seat('2026-12-06T01:00:00.000Z', { dinerId: insertDiner(ctx.db).id });
+
+    const res = await request(ctx.app)
+      .get('/reservations')
+      .set('Authorization', `Bearer ${ctx.token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.error).toBeNull();
+    expect(res.body.data.map((r: { id: string }) => r.id)).toEqual([sooner.id, later.id]);
+    expect(res.body.data[0].restaurant.timeZone).toBe('America/Chicago');
+  });
+
+  it('returns an empty list when there are none', async () => {
+    const res = await request(ctx.app)
+      .get('/reservations')
+      .set('Authorization', `Bearer ${ctx.token}`);
+    expect(res.body.data).toEqual([]);
+  });
+
+  it('requires login', async () => {
+    const res = await request(ctx.app).get('/reservations');
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
   });
 });
 

@@ -1,10 +1,10 @@
 import type { Database } from '@rrc/db';
-import { CreateReservationBody, ReservationParams } from '@rrc/shared';
+import { CreateReservationBody, ListReservationsQuery, ReservationParams } from '@rrc/shared';
 import { Router } from 'express';
 import { currentDinerId, requireDiner } from '../auth/require-diner.ts';
 import { bookTable } from '../booking.ts';
 import { findDinerById } from '../data/diners.data.ts';
-import { findReservationDetail } from '../data/reservations.data.ts';
+import { findReservationDetail, listUpcomingReservations } from '../data/reservations.data.ts';
 import { HttpError, parseRequest, sendData } from '../http.ts';
 import type { Notifier } from '../notify.ts';
 
@@ -28,6 +28,12 @@ export function reservationsRouter(db: Database, options: Options): Router {
     if (diner) options.notifier.reservationConfirmed(detail, diner);
     res.location(`/reservations/${reservation.id}`);
     sendData(res, detail, 201);
+  });
+
+  // The logged-in diner's confirmed reservations that haven't started yet
+  router.get('/reservations', auth, (req, res) => {
+    parseRequest(ListReservationsQuery, req.query);
+    sendData(res, listUpcomingReservations(db, currentDinerId(res), options.now().toISOString()));
   });
 
   // One of the logged-in diner's reservations
