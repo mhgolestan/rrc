@@ -1,0 +1,16 @@
+id: positive-trigger-001
+name: Positive Trigger 1
+description: Natural endpoint-work prompt that should trigger the skill.
+tags:
+  - positive-trigger
+inputs:
+  prompt: "I'm adding a POST /reservations route in the booking service. What do I need to include?"
+expected:
+  should_trigger: true
+graders:
+  - type: text
+    name: uses-skill-specifics
+    config:
+      contains:
+        - "sendData"
+        - "HttpError"

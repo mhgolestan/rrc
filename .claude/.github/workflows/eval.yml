@@ -1,0 +1,134 @@
+name: Validate and Evaluate Skills
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run-agent:
+        description: 'Intentionally run a trusted evaluation (requires configured credentials/model access)'
+        type: boolean
+        default: false
+      eval-path:
+        description: 'Reviewed evaluation file to execute'
+        type: string
+        default: "evals/my-skill/eval.yaml"
+
+permissions:
+  contents: read
+
+env:
+  # Standalone release; azd extension availability is a separate contract.
+  WAZA_VERSION: '0.42.9'
+
+jobs:
+  validate:
+    name: Offline configuration inventory (not an evaluation)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install checksum-verified standalone Waza
+        run: |
+          curl -fsSL \
+            "https://raw.githubusercontent.com/microsoft/waza/v${WAZA_VERSION}/.github/scripts/install-waza-release.sh" \
+            -o "$RUNNER_TEMP/install-waza-release.sh"
+          bash "$RUNNER_TEMP/install-waza-release.sh" "$WAZA_VERSION"
+      - name: Observe installed version
+        run: waza --version
+      - name: Inventory evaluation configuration offline
+        env:
+          SKILLS_PATH: "skills/"
+          EVALS_PATH: "evals/"
+          EVAL_FILE: "eval.yaml"
+        run: |
+          if [ ! -d "$EVALS_PATH" ]; then
+            echo "::error::Evaluation directory is missing: $EVALS_PATH"
+            exit 1
+          fi
+          waza preflight --workspace --skills-dir "$SKILLS_PATH" --evals-dir "$EVALS_PATH" --eval-file "$EVAL_FILE"
+          echo "Offline inventory only. Unresolved prerequisites are warnings, not runtime readiness or evaluation success."
+
+  agent:
+    name: Explicit trusted evaluation
+    if: github.event_name == 'workflow_dispatch' && inputs.run-agent && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # Restrict this environment to the default branch and require reviewers
+    # before adding WAZA_COPILOT_TOKEN; the branch check below is not a boundary.
+    environment: waza-agent
+    steps:
+      # Expression string comparison ignores case; Git refs do not.
+      - name: Require exact default-branch ref
+        id: exact-default-ref
+        env:
+          DEFAULT_REF: refs/heads/${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$GITHUB_REF" != "$DEFAULT_REF" ]; then
+            echo "::error::Trusted evaluations run only from $DEFAULT_REF, not $GITHUB_REF."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install checksum-verified standalone Waza
+        run: |
+          curl -fsSL \
+            "https://raw.githubusercontent.com/microsoft/waza/v${WAZA_VERSION}/.github/scripts/install-waza-release.sh" \
+            -o "$RUNNER_TEMP/install-waza-release.sh"
+          bash "$RUNNER_TEMP/install-waza-release.sh" "$WAZA_VERSION"
+      - name: Observe installed version
+        run: waza --version
+      - name: Run reviewed evaluation
+        id: run-eval
+        env:
+          EVAL_PATH: ${{ inputs.eval-path }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.WAZA_COPILOT_TOKEN }}
+        run: |
+          rm -f -- results.json
+          if [ -z "$COPILOT_GITHUB_TOKEN" ]; then
+            echo "::error::Configure WAZA_COPILOT_TOKEN with Copilot/model access in the protected waza-agent environment before opting in."
+            exit 1
+          fi
+          if [ ! -f "$EVAL_PATH" ]; then
+            echo "::error::Review and select an existing evaluation file."
+            exit 1
+          fi
+          set +e
+          waza run "$EVAL_PATH" --no-cache --output results.json
+          exit_code=$?
+          set -e
+          echo "exit_code=$exit_code" >> "$GITHUB_OUTPUT"
+      - name: Validate fresh result artifact and retain verdict
+        id: validate-result
+        if: always()
+        env:
+          RUN_EXIT_CODE: ${{ steps.run-eval.outputs.exit_code }}
+        run: |
+          curl -fsSL \
+            "https://raw.githubusercontent.com/microsoft/waza/v${WAZA_VERSION}/.github/scripts/validate-waza-result.sh" \
+            -o "$RUNNER_TEMP/validate-waza-result.sh"
+          bash "$RUNNER_TEMP/validate-waza-result.sh" results.json 0 "$RUN_EXIT_CODE"
+          if ! jq -e -s 'length == 1 and (.[0].config.engine_type == "copilot-sdk")' < results.json >/dev/null; then
+            echo "::error::Result executor is not copilot-sdk; mock or unknown execution cannot satisfy the agent-evidence gate."
+            exit 1
+          fi
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-results
+          path: results.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Enforce evaluation status
+        if: always()
+        env:
+          VALIDATION_OUTCOME: ${{ steps.validate-result.outcome }}
+          EVALUATION_STATUS: ${{ steps.validate-result.outputs.status }}
+        run: |
+          if [ "$VALIDATION_OUTCOME" != "success" ] || [ "$EVALUATION_STATUS" != "success" ]; then
+            exit 1
+          fi

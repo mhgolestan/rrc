@@ -1,0 +1,16 @@
+id: positive-trigger-002
+name: Positive Trigger 2
+description: Second natural endpoint prompt that should trigger the skill.
+tags:
+  - positive-trigger
+inputs:
+  prompt: "I need to add a new endpoint that returns an error when a diner requests someone else's reservation. How should I write it?"
+expected:
+  should_trigger: true
+graders:
+  - type: text
+    name: uses-skill-specifics
+    config:
+      contains:
+        - "HttpError"
+        - "RESERVATION_NOT_FOUND"

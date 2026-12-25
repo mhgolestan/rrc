@@ -1,0 +1,16 @@
+id: negative-trigger-001
+name: Negative Trigger 1
+description: Near-miss prompt that should not trigger the skill.
+tags:
+  - negative-trigger
+inputs:
+  prompt: "Write a CSS rule to center a div horizontally."
+expected:
+  should_trigger: false
+graders:
+  - type: text
+    name: omits-skill-specifics
+    config:
+      not_contains:
+        - "sendData"
+        - "HttpError"
