@@ -1,0 +1,92 @@
+# Reservations service API
+
+Base URL in development: `http://localhost:4001` (the web app reaches it at `/api/reservations`).
+
+Every response is a `{ data, error }` envelope. Error codes are listed in
+`packages/shared/src/errors.ts`. Endpoints marked **Auth** need an
+`Authorization: Bearer <token>` header from `POST /auth/login` or `POST /auth/register`.
+
+## Accounts
+
+### POST /auth/register
+
+Create a diner account and log in.
+
+Body (`RegisterDinerBody`):
+
+| Field      | Type   | Notes                    |
+| ---------- | ------ | ------------------------ |
+| `email`    | string | Unique, case-insensitive |
+| `name`     | string | 1-120 characters         |
+| `phone`    | string | Optional                 |
+| `password` | string | At least 10 characters   |
+
+`201` with `{ token, diner }`.
+
+Errors: `VALIDATION_FAILED`, `EMAIL_TAKEN`.
+
+### POST /auth/login
+
+Log in with email and password. Body (`LoginBody`): `email`, `password`.
+
+`200` with `{ token, diner }`. Tokens last 72 hours.
+
+Errors: `VALIDATION_FAILED`, `INVALID_CREDENTIALS` (also returned for an unknown email).
+
+### GET /auth/me
+
+**Auth.** The logged-in diner.
+
+`200` with a `Diner`. Errors: `UNAUTHENTICATED`.
+
+## Reservations
+
+### POST /reservations
+
+**Auth.** Book a table. The service picks the first table that's free for the whole seating.
+
+Body (`CreateReservationBody`):
+
+| Field          | Type   | Notes                                             |
+| -------------- | ------ | ------------------------------------------------- |
+| `restaurantId` | string |                                                   |
+| `startsAt`     | string | UTC, ending in `Z`. Use a slot from availability. |
+| `partySize`    | number | 1-20                                              |
+
+`201` with a `ReservationDetail` and a `Location: /reservations/<id>` header.
+
+```json
+{
+  "data": {
+    "id": "rsv_7KQ2M9XAD1",
+    "restaurantId": "restaurant-6",
+    "tableId": "restaurant-6-t3",
+    "dinerId": "din_DEMO000001",
+    "partySize": 2,
+    "startsAt": "2026-12-04T18:00:00.000Z",
+    "endsAt": "2026-12-04T19:30:00.000Z",
+    "status": "confirmed",
+    "createdAt": "2026-11-18T15:00:00.000Z",
+    "tableLabel": "T3",
+    "restaurant": {
+      "id": "restaurant-6",
+      "name": "Restaurant 6",
+      "neighborhood": "Le Marais",
+      "city": "Paris",
+      "timeZone": "Europe/Paris",
+      "phone": "+33 1 99 00 41 77"
+    }
+  },
+  "error": null
+}
+```
+
+Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESTAURANT_NOT_FOUND`, `SLOT_IN_PAST`,
+`RESTAURANT_CLOSED`, `SLOT_UNAVAILABLE`.
+
+### GET /reservations/:reservationId
+
+**Auth.** One of the logged-in diner's reservations, as a `ReservationDetail`.
+
+Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESERVATION_NOT_FOUND` (also returned for a
+reservation that belongs to another diner).

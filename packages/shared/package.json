@@ -1,0 +1,22 @@
+{
+  "name": "@rrc/shared",
+  "version": "1.6.0",
+  "description": "Types, request schemas, error codes and time helpers shared by every RRC app and service.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

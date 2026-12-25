@@ -1,0 +1,127 @@
+import { insertDiner, insertReservation } from '@rrc/db/testing';
+import request from 'supertest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { FRIDAY_7PM, setup, tokenFor, type TestContext } from './helpers.ts';
+
+let ctx: TestContext;
+
+beforeEach(() => {
+  ctx = setup();
+});
+
+function book(body: Record<string, unknown>, token = ctx.token) {
+  return request(ctx.app)
+    .post('/reservations')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ restaurantId: 'test-bistro', startsAt: FRIDAY_7PM, partySize: 2, ...body });
+}
+
+describe('POST /reservations', () => {
+  it('books the first free table and returns the reservation', async () => {
+    const res = await book({});
+    expect(res.status).toBe(201);
+    expect(res.headers.location).toBe(`/reservations/${res.body.data.id}`);
+    expect(res.body.data).toMatchObject({
+      restaurantId: 'test-bistro',
+      dinerId: ctx.diner.id,
+      partySize: 2,
+      startsAt: FRIDAY_7PM,
+      endsAt: '2026-12-05T02:30:00.000Z',
+      status: 'confirmed',
+      tableLabel: 'T1',
+      restaurant: { name: 'Test Bistro', timeZone: 'America/Chicago' },
+    });
+  });
+
+  it('gives the next booking at the same time a different table', async () => {
+    await book({});
+    const res = await book({});
+    expect(res.body.data.tableLabel).toBe('T2');
+  });
+
+  it('returns SLOT_UNAVAILABLE when every table is taken', async () => {
+    await book({});
+    await book({});
+    const res = await book({});
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('SLOT_UNAVAILABLE');
+  });
+
+  it('treats a cancelled reservation as a free table', async () => {
+    const other = insertDiner(ctx.db);
+    for (const table of ctx.tables) {
+      insertReservation(ctx.db, {
+        restaurantId: 'test-bistro',
+        tableId: table.id,
+        dinerId: other.id,
+        startsAt: FRIDAY_7PM,
+        endsAt: '2026-12-05T02:30:00.000Z',
+        status: 'cancelled',
+      });
+    }
+    const res = await book({});
+    expect(res.status).toBe(201);
+  });
+
+  it('rejects a time that has already started', async () => {
+    const res = await book({ startsAt: '2026-11-30T01:00:00.000Z' });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('SLOT_IN_PAST');
+  });
+
+  it('rejects a seating that would run past closing', async () => {
+    // 9:00 PM Chicago, but the kitchen closes at 10:00 and a seating is 90 minutes
+    const res = await book({ startsAt: '2026-12-05T03:00:00.000Z' });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('RESTAURANT_CLOSED');
+  });
+
+  it('rejects a start time with a UTC offset', async () => {
+    const res = await book({ startsAt: '2026-12-04T19:00:00-06:00' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('returns RESTAURANT_NOT_FOUND for an unknown restaurant', async () => {
+    const res = await book({ restaurantId: 'nope' });
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('RESTAURANT_NOT_FOUND');
+  });
+
+  it('requires a logged-in diner', async () => {
+    const res = await request(ctx.app).post('/reservations').send({});
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({
+      data: null,
+      error: { code: 'UNAUTHENTICATED', message: 'Log in to continue.' },
+    });
+  });
+});
+
+describe('GET /reservations/:reservationId', () => {
+  it("returns one of the diner's reservations", async () => {
+    const booked = await book({});
+    const res = await request(ctx.app)
+      .get(`/reservations/${booked.body.data.id}`)
+      .set('Authorization', `Bearer ${ctx.token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual(booked.body.data);
+  });
+
+  it("hides another diner's reservation", async () => {
+    const booked = await book({});
+    const stranger = insertDiner(ctx.db);
+    const res = await request(ctx.app)
+      .get(`/reservations/${booked.body.data.id}`)
+      .set('Authorization', `Bearer ${tokenFor(stranger)}`);
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('RESERVATION_NOT_FOUND');
+  });
+
+  it('returns RESERVATION_NOT_FOUND for an unknown id', async () => {
+    const res = await request(ctx.app)
+      .get('/reservations/rsv_NOPE')
+      .set('Authorization', `Bearer ${ctx.token}`);
+    expect(res.status).toBe(404);
+  });
+});

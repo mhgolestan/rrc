@@ -1,0 +1,19 @@
+{
+  "name": "@rrc/db",
+  "version": "1.6.0",
+  "private": true,
+  "description": "SQLite connection, migrations, seed data and test fixtures for the RRC services.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./seed": "./src/seed.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@rrc/shared": "*"
+  }
+}

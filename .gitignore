@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+
+# Local SQLite database (npm run db:reset recreates it)
+.data/
+
+# Secrets live in .env, which is never committed. Copy .env.example to start.
+.env
+.env.*
+!.env.example
+
+.DS_Store
+*.log

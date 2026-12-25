@@ -1,0 +1,24 @@
+{
+  "name": "@rrc/reservations",
+  "version": "1.6.0",
+  "private": true,
+  "description": "Diner accounts, login and reservations.",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@rrc/db": "*",
+    "@rrc/shared": "*",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "supertest": "^7.3.2",
+    "@types/supertest": "^7.2.1"
+  }
+}

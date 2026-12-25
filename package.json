@@ -1,0 +1,45 @@
+{
+  "name": "rrc",
+  "version": "1.6.0",
+  "private": true,
+  "description": "RRC - the Restaurant Reservation Company. Diner booking app and the services behind it.",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "workspaces": [
+    "packages/shared",
+    "packages/db",
+    "services/availability",
+    "services/reservations",
+    "apps/web",
+    "e2e"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n web,reservations,availability -c cyan,magenta,yellow \"npm run dev -w @rrc/web\" \"npm run dev -w @rrc/reservations\" \"npm run dev -w @rrc/availability\"",
+    "test": "vitest run",
+    "test:e2e": "npm test -w @rrc/e2e",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "node packages/db/src/cli.ts migrate",
+    "db:seed": "node packages/db/src/cli.ts seed",
+    "db:reset": "node packages/db/src/cli.ts reset",
+    "release": "node scripts/release.mjs"
+  },
+  "devDependencies": {
+    "@eslint/compat": "^2.1.1",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.0",
+    "concurrently": "^10.0.7",
+    "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.1.0"
+  }
+}
