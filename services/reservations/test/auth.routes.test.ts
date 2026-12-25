@@ -77,6 +77,46 @@ describe('POST /auth/login', () => {
   });
 });
 
+describe('PATCH /auth/me', () => {
+  const patch = (body: object, token = ctx.token) =>
+    request(ctx.app).patch('/auth/me').set('Authorization', `Bearer ${token}`).send(body);
+
+  it('changes the name and phone number', async () => {
+    const res = await patch({ name: ' Sam R. ', phone: '555 010 2000' });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({
+      id: ctx.diner.id,
+      name: 'Sam R.',
+      phone: '555 010 2000',
+    });
+    expect(res.body.data).not.toHaveProperty('passwordHash');
+    const me = await request(ctx.app).get('/auth/me').set('Authorization', `Bearer ${ctx.token}`);
+    expect(me.body.data.name).toBe('Sam R.');
+  });
+
+  it('leaves a field alone when it is not sent, and clears the phone with null', async () => {
+    await patch({ phone: '555 010 2000' });
+    expect((await patch({ name: 'Sam Again' })).body.data.phone).toBe('555 010 2000');
+    expect((await patch({ phone: null })).body.data).toMatchObject({
+      name: 'Sam Again',
+      phone: null,
+    });
+  });
+
+  it('returns VALIDATION_FAILED for an empty body or a blank name', async () => {
+    for (const body of [{}, { name: '  ' }]) {
+      const res = await patch(body);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    }
+  });
+
+  it('requires login', async () => {
+    const res = await request(ctx.app).patch('/auth/me').send({ name: 'X' });
+    expect(res.status).toBe(401);
+  });
+});
+
 describe('GET /auth/me', () => {
   it('returns the logged-in diner', async () => {
     const res = await request(ctx.app).get('/auth/me').set('Authorization', `Bearer ${ctx.token}`);

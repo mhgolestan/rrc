@@ -39,6 +39,19 @@ Errors: `VALIDATION_FAILED`, `INVALID_CREDENTIALS` (also returned for an unknown
 
 `200` with a `Diner`. Errors: `UNAUTHENTICATED`.
 
+### PATCH /auth/me
+
+**Auth.** Change the logged-in diner's name and/or phone number.
+
+Body (`UpdateDinerBody`), send at least one:
+
+| Field   | Type          | Notes                             |
+| ------- | ------------- | --------------------------------- |
+| `name`  | string        | 1-120 characters                  |
+| `phone` | string / null | 7-30 characters; `null` clears it |
+
+`200` with the updated `Diner`. Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`.
+
 ## Reservations
 
 ### POST /reservations

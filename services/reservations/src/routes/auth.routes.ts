@@ -1,5 +1,5 @@
 import type { Database } from '@rrc/db';
-import { LoginBody, RegisterDinerBody } from '@rrc/shared';
+import { LoginBody, RegisterDinerBody, UpdateDinerBody } from '@rrc/shared';
 import { Router } from 'express';
 import { DECOY_HASH, hashPassword, needsRehash, verifyPassword } from '../auth/passwords.ts';
 import { currentDinerId, requireDiner } from '../auth/require-diner.ts';
@@ -8,6 +8,7 @@ import {
   findDinerByEmail,
   findDinerById,
   insertDiner,
+  updateDiner,
   updatePasswordHash,
 } from '../data/diners.data.ts';
 import { HttpError, parseRequest, sendData } from '../http.ts';
@@ -48,6 +49,14 @@ export function authRouter(db: Database, sessionSecret: string): Router {
   // The logged-in diner
   router.get('/auth/me', requireDiner(sessionSecret), (_req, res) => {
     const diner = findDinerById(db, currentDinerId(res));
+    if (!diner) throw new HttpError('UNAUTHENTICATED', 'Log in to continue.');
+    sendData(res, diner);
+  });
+
+  // Change the logged-in diner's name and/or phone number
+  router.patch('/auth/me', requireDiner(sessionSecret), (req, res) => {
+    const body = parseRequest(UpdateDinerBody, req.body);
+    const diner = updateDiner(db, currentDinerId(res), body);
     if (!diner) throw new HttpError('UNAUTHENTICATED', 'Log in to continue.');
     sendData(res, diner);
   });

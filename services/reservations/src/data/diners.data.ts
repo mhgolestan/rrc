@@ -55,3 +55,18 @@ export function insertDiner(
 export function updatePasswordHash(db: Database, dinerId: string, passwordHash: string): void {
   db.prepare('UPDATE diners SET password_hash = ? WHERE id = ?').run(passwordHash, dinerId);
 }
+
+export function updateDiner(
+  db: Database,
+  id: string,
+  fields: { name?: string; phone?: string | null },
+): Diner | undefined {
+  const current = findDinerById(db, id);
+  if (!current) return undefined;
+  const next = {
+    name: fields.name ?? current.name,
+    phone: fields.phone === undefined ? current.phone : fields.phone,
+  };
+  db.prepare('UPDATE diners SET name = ?, phone = ? WHERE id = ?').run(next.name, next.phone, id);
+  return { ...current, ...next };
+}

@@ -53,6 +53,15 @@ export const RegisterDinerBody = z.object({
 });
 export type RegisterDinerBody = z.infer<typeof RegisterDinerBody>;
 
+export const UpdateDinerBody = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+    // null clears the phone number
+    phone: z.string().trim().min(7).max(30).nullable().optional(),
+  })
+  .refine((b) => b.name !== undefined || b.phone !== undefined, 'Send a name or a phone number');
+export type UpdateDinerBody = z.infer<typeof UpdateDinerBody>;
+
 export const LoginBody = z.object({
   email: z.email(),
   password: z.string().min(1),
