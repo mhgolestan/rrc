@@ -45,6 +45,11 @@ export const CreateReservationBody = z.object({
 });
 export type CreateReservationBody = z.infer<typeof CreateReservationBody>;
 
+export const CancelReservationBody = z.object({
+  reason: z.string().trim().min(1).max(500),
+});
+export type CancelReservationBody = z.infer<typeof CancelReservationBody>;
+
 export const RegisterDinerBody = z.object({
   email: z.email().max(200),
   name: z.string().trim().min(1).max(120),

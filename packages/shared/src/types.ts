@@ -58,6 +58,9 @@ export type Reservation = {
   endsAt: string;
   status: ReservationStatus;
   createdAt: string;
+  /** UTC instant, null unless canceled */
+  canceledAt: string | null;
+  cancellationReason: string | null;
 };
 
 /** What the confirmation page needs: the reservation plus enough restaurant to display it. */

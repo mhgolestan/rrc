@@ -13,6 +13,10 @@ export const ERROR_CODES = {
   NOT_FOUND: 404,
   RESTAURANT_NOT_FOUND: 404,
   RESERVATION_NOT_FOUND: 404,
+  /** The reservation was already canceled */
+  RESERVATION_ALREADY_CANCELED: 409,
+  /** The reservation has already started, so it can no longer be canceled */
+  RESERVATION_ALREADY_STARTED: 422,
   /** Registration with an email that already has an account */
   EMAIL_TAKEN: 409,
   /** Every table is taken for the requested time */
