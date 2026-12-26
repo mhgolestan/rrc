@@ -13,11 +13,7 @@ import {
 } from '../data/diners.data.ts';
 import { HttpError, parseRequest, sendData } from '../http.ts';
 
-export function authRouter(
-  db: Database,
-  sessionSecret: string,
-  now: () => Date = () => new Date(),
-): Router {
+export function authRouter(db: Database, sessionSecret: string, now: () => Date): Router {
   const router = Router();
 
   // Create an account and log in

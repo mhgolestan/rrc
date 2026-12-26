@@ -133,6 +133,24 @@ describe('GET /restaurants/:restaurantId/availability', () => {
     expect(res.body.data).toMatchObject({ closed: true, slots: [] });
   });
 
+  it('reports closed, not a large party, for a large party on a closed day', async () => {
+    db.prepare('DELETE FROM opening_hours WHERE weekday = 5').run();
+    const res = await request(app).get(
+      `/restaurants/test-bistro/availability?date=${FRIDAY}&partySize=20`,
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ closed: true, maxPartySize: 4, slots: [] });
+  });
+
+  it('answers 200 with no slots when the restaurant has no tables', async () => {
+    db.prepare('DELETE FROM dining_tables').run();
+    const res = await request(app).get(
+      `/restaurants/test-bistro/availability?date=${FRIDAY}&partySize=2`,
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ closed: false, maxPartySize: 0, slots: [] });
+  });
+
   it('leaves out slots that have already started', async () => {
     const lateFriday = createApp(db, { now: () => new Date('2026-12-05T01:10:00.000Z') });
     const res = await request(lateFriday).get(

@@ -103,7 +103,8 @@ Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESTAURANT_NOT_FOUND`, `PARTY_T
 
 `PARTY_TOO_LARGE` (422) means the party is bigger than the seats of every table at the restaurant.
 `details.maxPartySize` is the largest party it can seat. It is checked right after the restaurant
-is found, before the time checks, because another time can't fix it. `SLOT_UNAVAILABLE` still means
+is found, before the time checks, because another time can't fix it. A restaurant with no tables
+seats nobody: every booking there gets `PARTY_TOO_LARGE` with `maxPartySize` 0. `SLOT_UNAVAILABLE` still means
 a table fits but is taken.
 
 ### GET /reservations
