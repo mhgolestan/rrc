@@ -20,10 +20,11 @@ export type TestContext = {
 };
 
 /** A Chicago restaurant open 17:00-22:00 every day with `tableCount` tables, and a logged-in diner. */
-export function setup(tableCount = 2): TestContext {
+/** `seats[i]` is the Seats of table i; tables beyond it get the default of 4. */
+export function setup(tableCount = 2, seats: number[] = []): TestContext {
   const db = createTestDatabase();
   insertRestaurant(db);
-  const tables = insertTables(db, 'test-bistro', tableCount);
+  const tables = insertTables(db, 'test-bistro', tableCount, seats);
   const diner = insertDiner(db, { email: 'sam@example.com', name: 'Sam Rivera' });
   const app = createApp(db, { sessionSecret: SECRET, notifier: silentNotifier, now: () => NOW });
   return { db, app, tables, diner, token: tokenFor(diner) };

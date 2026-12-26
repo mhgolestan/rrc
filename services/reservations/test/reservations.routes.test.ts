@@ -123,6 +123,41 @@ describe('POST /reservations', () => {
   });
 });
 
+describe('POST /reservations table assignment', () => {
+  it('assigns the smallest free table that fits the party', async () => {
+    ctx = setup(2, [6, 2]);
+    const res = await book({ partySize: 2 });
+    expect(res.status).toBe(201);
+    expect(res.body.data.tableLabel).toBe('T2');
+  });
+
+  it('assigns a table with enough seats even when smaller tables are free', async () => {
+    ctx = setup(3, [2, 4, 6]);
+    const res = await book({ partySize: 6 });
+    expect(res.status).toBe(201);
+    expect(res.body.data.tableLabel).toBe('T3');
+  });
+
+  it('breaks ties by table id', async () => {
+    ctx = setup(2, [4, 4]);
+    expect((await book({ partySize: 3 })).body.data.tableLabel).toBe('T1');
+  });
+
+  it('skips a fitting table that is taken', async () => {
+    ctx = setup(3, [2, 4, 6]);
+    expect((await book({ partySize: 2 })).body.data.tableLabel).toBe('T1');
+    expect((await book({ partySize: 2 })).body.data.tableLabel).toBe('T2');
+  });
+
+  it('returns SLOT_UNAVAILABLE when no free table fits', async () => {
+    ctx = setup(2, [2, 4]);
+    expect((await book({ partySize: 4 })).status).toBe(201);
+    const res = await book({ partySize: 4 });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('SLOT_UNAVAILABLE');
+  });
+});
+
 describe('GET /reservations', () => {
   const seat = (startsAt: string, fields: Record<string, unknown> = {}) =>
     insertReservation(ctx.db, {

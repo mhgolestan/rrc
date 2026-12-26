@@ -67,6 +67,8 @@ Body (`CreateReservationBody`):
 | `partySize`       | number | 1-20                                                                     |
 | `specialRequests` | string | Optional note, trimmed, up to 500 characters. Empty is stored as `null`. |
 
+The booking gets the smallest free table whose seats are at least `partySize` (ties by table id). If none is free, `SLOT_UNAVAILABLE`.
+
 `201` with a `ReservationDetail` and a `Location: /reservations/<id>` header.
 
 ```json

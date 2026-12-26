@@ -35,6 +35,7 @@ export type Table = {
   id: string;
   restaurantId: string;
   label: string;
+  seats: number;
 };
 
 export type Diner = {
