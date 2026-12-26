@@ -17,6 +17,8 @@ const reservation: ReservationDetail = {
   status: 'confirmed',
   specialRequests: null,
   createdAt: '2026-11-18T15:00:00.000Z',
+  canceledAt: null,
+  cancellationReason: null,
   tableLabel: 'T3',
   restaurant: {
     id: 'restaurant-6',

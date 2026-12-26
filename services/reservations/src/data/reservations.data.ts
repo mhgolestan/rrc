@@ -12,6 +12,8 @@ type ReservationRow = {
   status: ReservationStatus;
   special_requests: string | null;
   created_at: string;
+  canceled_at: string | null;
+  cancellation_reason: string | null;
 };
 
 function toReservation(row: ReservationRow): Reservation {
@@ -26,14 +28,22 @@ function toReservation(row: ReservationRow): Reservation {
     status: row.status,
     specialRequests: row.special_requests,
     createdAt: row.created_at,
+    canceledAt: row.canceled_at,
+    cancellationReason: row.cancellation_reason,
   };
 }
 
 export function insertReservation(
   db: Database,
-  fields: Omit<Reservation, 'id' | 'status'>,
+  fields: Omit<Reservation, 'id' | 'status' | 'canceledAt' | 'cancellationReason'>,
 ): Reservation {
-  const reservation: Reservation = { id: newId('rsv'), status: 'confirmed', ...fields };
+  const reservation: Reservation = {
+    id: newId('rsv'),
+    status: 'confirmed',
+    canceledAt: null,
+    cancellationReason: null,
+    ...fields,
+  };
   db.prepare(
     `INSERT INTO reservations (id, restaurant_id, table_id, diner_id, party_size, starts_at, ends_at, status, special_requests, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -100,4 +110,20 @@ export function listUpcomingReservations(
     )
     .all(dinerId, nowIso) as DetailRow[];
   return rows.map(toDetail);
+}
+
+/** Marks a confirmed reservation cancelled. Returns false if it was not confirmed. */
+export function cancelReservation(
+  db: Database,
+  id: string,
+  canceledAt: string,
+  reason: string,
+): boolean {
+  const result = db
+    .prepare(
+      `UPDATE reservations SET status = 'cancelled', canceled_at = ?, cancellation_reason = ?
+        WHERE id = ? AND status = 'confirmed'`,
+    )
+    .run(canceledAt, reason, id);
+  return result.changes > 0;
 }

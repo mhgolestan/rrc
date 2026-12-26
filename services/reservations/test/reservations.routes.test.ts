@@ -191,3 +191,81 @@ describe('GET /reservations/:reservationId', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('POST /reservations/:reservationId/cancellation', () => {
+  const cancel = (id: string, body: unknown = { reason: ' Plans changed ' }, token = ctx.token) =>
+    request(ctx.app)
+      .post(`/reservations/${id}/cancellation`)
+      .set('Authorization', `Bearer ${token}`)
+      .send(body as object);
+
+  it('cancels, records the reason and frees the table', async () => {
+    await book({});
+    const booked = await book({});
+    const res = await cancel(booked.body.data.id);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({
+      status: 'cancelled',
+      canceledAt: NOW.toISOString(),
+      cancellationReason: 'Plans changed',
+    });
+    const list = await request(ctx.app)
+      .get('/reservations')
+      .set('Authorization', `Bearer ${ctx.token}`);
+    expect(list.body.data).toHaveLength(1);
+    const rebooked = await book({});
+    expect(rebooked.status).toBe(201);
+    expect(rebooked.body.data.tableLabel).toBe('T2');
+  });
+
+  it.each([{}, { reason: '' }, { reason: '   ' }, { reason: 'x'.repeat(501) }])(
+    'rejects a missing or invalid reason %j',
+    async (body) => {
+      const booked = await book({});
+      const res = await cancel(booked.body.data.id, body);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    },
+  );
+
+  it("hides another diner's reservation", async () => {
+    const booked = await book({});
+    const stranger = insertDiner(ctx.db);
+    const res = await cancel(booked.body.data.id, undefined, tokenFor(stranger));
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('RESERVATION_NOT_FOUND');
+  });
+
+  it('returns RESERVATION_NOT_FOUND for an unknown id', async () => {
+    expect((await cancel('rsv_NOPE')).status).toBe(404);
+  });
+
+  it('rejects canceling twice', async () => {
+    const booked = await book({});
+    await cancel(booked.body.data.id);
+    const res = await cancel(booked.body.data.id);
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('RESERVATION_ALREADY_CANCELED');
+  });
+
+  it('rejects canceling a reservation that has started', async () => {
+    const past = insertReservation(ctx.db, {
+      restaurantId: 'test-bistro',
+      tableId: ctx.tables[0]!.id,
+      dinerId: ctx.diner.id,
+      startsAt: '2026-11-30T01:00:00.000Z',
+      endsAt: '2026-11-30T02:30:00.000Z',
+    });
+    const res = await cancel(past.id);
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('RESERVATION_ALREADY_STARTED');
+  });
+
+  it('requires login', async () => {
+    const res = await request(ctx.app)
+      .post('/reservations/rsv_x/cancellation')
+      .send({ reason: 'x' });
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+  });
+});

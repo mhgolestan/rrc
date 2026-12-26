@@ -113,3 +113,15 @@ Errors: `UNAUTHENTICATED`.
 
 Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESERVATION_NOT_FOUND` (also returned for a
 reservation that belongs to another diner).
+
+### POST /reservations/:reservationId/cancellation
+
+**Auth.** Cancels one of the logged-in diner's reservations and records why. Body:
+`{ "reason": string }`, trimmed, 1-500 characters. `200` with the updated `ReservationDetail`:
+`status` is `cancelled`, `canceledAt` is the UTC time of cancellation and `cancellationReason` the
+reason. The table is freed for new bookings and availability, and the reservation no longer appears
+in `GET /reservations`.
+
+Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESERVATION_NOT_FOUND` (also for another diner's
+reservation), `RESERVATION_ALREADY_CANCELED` (409), `RESERVATION_ALREADY_STARTED` (422, the
+reservation has started or is completed / a no-show).

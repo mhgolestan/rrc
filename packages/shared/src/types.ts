@@ -60,6 +60,9 @@ export type Reservation = {
   /** Diner's note for the restaurant, for example a high chair or an allergy */
   specialRequests: string | null;
   createdAt: string;
+  /** UTC instant, null unless canceled */
+  canceledAt: string | null;
+  cancellationReason: string | null;
 };
 
 /** What the confirmation page needs: the reservation plus enough restaurant to display it. */
