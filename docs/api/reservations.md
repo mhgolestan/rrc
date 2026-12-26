@@ -67,6 +67,8 @@ Body (`CreateReservationBody`):
 | `partySize`       | number | 1-20                                                                     |
 | `specialRequests` | string | Optional note, trimmed, up to 500 characters. Empty is stored as `null`. |
 
+The booking gets the smallest free table whose seats are at least `partySize` (ties by table id). If none is free, `SLOT_UNAVAILABLE`.
+
 `201` with a `ReservationDetail` and a `Location: /reservations/<id>` header.
 
 ```json
@@ -96,8 +98,14 @@ Body (`CreateReservationBody`):
 }
 ```
 
-Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESTAURANT_NOT_FOUND`, `SLOT_IN_PAST`,
+Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESTAURANT_NOT_FOUND`, `PARTY_TOO_LARGE`, `SLOT_IN_PAST`,
 `RESTAURANT_CLOSED`, `SLOT_UNAVAILABLE`.
+
+`PARTY_TOO_LARGE` (422) means the party is bigger than the seats of every table at the restaurant.
+`details.maxPartySize` is the largest party it can seat. It is checked right after the restaurant
+is found, before the time checks, because another time can't fix it. A restaurant with no tables
+seats nobody: every booking there gets `PARTY_TOO_LARGE` with `maxPartySize` 0. `SLOT_UNAVAILABLE` still means
+a table fits but is taken.
 
 ### GET /reservations
 

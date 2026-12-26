@@ -35,6 +35,7 @@ export type Table = {
   id: string;
   restaurantId: string;
   label: string;
+  seats: number;
 };
 
 export type Diner = {
@@ -74,6 +75,7 @@ export type ReservationDetail = Reservation & {
 export type TimeSlot = {
   startsAt: string;
   endsAt: string;
+  /** Free Tables with enough Seats for the requested Party */
   tablesOpen: number;
 };
 
@@ -82,6 +84,8 @@ export type Availability = {
   date: string;
   timeZone: string;
   partySize: number;
+  /** Most Seats at any Table of this restaurant; a bigger Party is a Large party and gets no slots */
+  maxPartySize: number;
   /** True when the restaurant has no opening hours on this date */
   closed: boolean;
   slots: TimeSlot[];

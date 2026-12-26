@@ -26,7 +26,7 @@ Errors: `VALIDATION_FAILED`, `RESTAURANT_NOT_FOUND`.
 
 ### GET /restaurants/:restaurantId/availability
 
-The seatings on one date that still have an open table.
+The seatings on one date that still have an open table big enough for the party.
 
 Query (`GetAvailabilityQuery`):
 
@@ -44,6 +44,7 @@ Query (`GetAvailabilityQuery`):
     "date": "2026-12-04",
     "timeZone": "Europe/Paris",
     "partySize": 2,
+    "maxPartySize": 6,
     "closed": false,
     "slots": [
       {
@@ -58,6 +59,12 @@ Query (`GetAvailabilityQuery`):
 ```
 
 `closed` is `true` (with no slots) when the restaurant has no hours that day. Slots that have
-already started, or have no open table, are left out.
+already started, or have no open table that fits the party, are left out.
+
+`tablesOpen` counts only free tables whose seats are at least `partySize`. `maxPartySize` is the
+most seats at any table of the restaurant. A party larger than `maxPartySize` (a large party) is
+not an error: the response is `200` with `closed: false` and an empty `slots` list, unless the
+restaurant is closed that day, in which case `closed` is `true` (the closed check comes first). A
+restaurant with no tables has `maxPartySize` 0 and never has slots.
 
 Errors: `VALIDATION_FAILED`, `RESTAURANT_NOT_FOUND`.

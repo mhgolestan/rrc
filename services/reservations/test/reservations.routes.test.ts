@@ -121,6 +121,97 @@ describe('POST /reservations', () => {
       error: { code: 'UNAUTHENTICATED', message: 'Log in to continue.' },
     });
   });
+
+  describe('table assignment', () => {
+    it('assigns the smallest free table that fits the party', async () => {
+      ctx = setup(2, [6, 2]);
+      const res = await book({ partySize: 2 });
+      expect(res.status).toBe(201);
+      expect(res.body.data.tableLabel).toBe('T2');
+    });
+
+    it('assigns a table with enough seats even when smaller tables are free', async () => {
+      ctx = setup(3, [2, 4, 6]);
+      const res = await book({ partySize: 6 });
+      expect(res.status).toBe(201);
+      expect(res.body.data.tableLabel).toBe('T3');
+    });
+
+    it('breaks ties by table id', async () => {
+      ctx = setup(2, [4, 4]);
+      expect((await book({ partySize: 3 })).body.data.tableLabel).toBe('T1');
+    });
+
+    it('skips a fitting table that is taken', async () => {
+      ctx = setup(3, [2, 4, 6]);
+      expect((await book({ partySize: 2 })).body.data.tableLabel).toBe('T1');
+      expect((await book({ partySize: 2 })).body.data.tableLabel).toBe('T2');
+    });
+
+    it('returns SLOT_UNAVAILABLE when no free table fits', async () => {
+      ctx = setup(2, [2, 4]);
+      expect((await book({ partySize: 4 })).status).toBe(201);
+      const res = await book({ partySize: 4 });
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('SLOT_UNAVAILABLE');
+    });
+
+    it('rejects a large party with PARTY_TOO_LARGE and the largest table size', async () => {
+      ctx = setup(2, [2, 6]);
+      const res = await book({ partySize: 7 });
+      expect(res.status).toBe(422);
+      expect(res.body.data).toBeNull();
+      expect(res.body.error).toMatchObject({
+        code: 'PARTY_TOO_LARGE',
+        details: { maxPartySize: 6 },
+      });
+    });
+
+    it('reports PARTY_TOO_LARGE before the past and closed-hours checks', async () => {
+      ctx = setup(1, [4]);
+      const past = await book({ partySize: 5, startsAt: '2026-11-30T01:00:00.000Z' });
+      expect(past.body.error.code).toBe('PARTY_TOO_LARGE');
+      const closed = await book({ partySize: 5, startsAt: '2026-12-05T03:00:00.000Z' });
+      expect(closed.body.error.code).toBe('PARTY_TOO_LARGE');
+    });
+
+    it('reports PARTY_TOO_LARGE even when the largest table is taken', async () => {
+      ctx = setup(1, [4]);
+      await book({ partySize: 4 });
+      expect((await book({ partySize: 5 })).body.error.code).toBe('PARTY_TOO_LARGE');
+    });
+
+    it('reports PARTY_TOO_LARGE with maxPartySize 0 at a restaurant with no tables', async () => {
+      ctx = setup(0);
+      const res = await book({ partySize: 2 });
+      expect(res.status).toBe(422);
+      expect(res.body.error).toMatchObject({
+        code: 'PARTY_TOO_LARGE',
+        details: { maxPartySize: 0 },
+      });
+    });
+
+    it('leaves a reservation larger than its table untouched', async () => {
+      const reservation = insertReservation(ctx.db, {
+        restaurantId: 'test-bistro',
+        tableId: ctx.tables[0]!.id,
+        dinerId: ctx.diner.id,
+        partySize: 6,
+        startsAt: FRIDAY_7PM,
+        endsAt: '2026-12-05T02:30:00.000Z',
+      });
+      const res = await request(ctx.app)
+        .get(`/reservations/${reservation.id}`)
+        .set('Authorization', `Bearer ${ctx.token}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({
+        id: reservation.id,
+        partySize: 6,
+        tableLabel: 'T1',
+        status: 'confirmed',
+      });
+    });
+  });
 });
 
 describe('GET /reservations', () => {

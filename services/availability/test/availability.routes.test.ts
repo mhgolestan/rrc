@@ -89,12 +89,66 @@ describe('GET /restaurants/:restaurantId/availability', () => {
     expect(res.body.data.slots[0].tablesOpen).toBe(2);
   });
 
+  describe('with tables of different sizes', () => {
+    // seats: 2, 4, 6
+    beforeEach(() => {
+      db.prepare('DELETE FROM dining_tables').run();
+      tables = insertTables(db, 'test-bistro', 3, [2, 4, 6]);
+    });
+
+    const get = (partySize: number) =>
+      request(app).get(
+        `/restaurants/test-bistro/availability?date=${FRIDAY}&partySize=${partySize}`,
+      );
+
+    it('reports maxPartySize and counts only tables that fit the party', async () => {
+      const counts: number[] = [];
+      for (const size of [2, 3, 5]) {
+        const res = await get(size);
+        expect(res.body.data.maxPartySize).toBe(6);
+        counts.push(res.body.data.slots[0].tablesOpen);
+      }
+      expect(counts).toEqual([3, 2, 1]);
+    });
+
+    it('does not open a slot when only too-small tables are free', async () => {
+      book(tables[1]!.id);
+      book(tables[2]!.id);
+      const res = await get(3);
+      expect(res.body.data.slots[0].startsAt).toBe('2026-12-05T00:30:00.000Z');
+    });
+
+    it('answers a large party with 200 and no slots', async () => {
+      const res = await get(7);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({ closed: false, maxPartySize: 6, slots: [] });
+    });
+  });
+
   it('marks a day with no opening hours as closed', async () => {
     db.prepare('DELETE FROM opening_hours WHERE weekday = 5').run();
     const res = await request(app).get(
       `/restaurants/test-bistro/availability?date=${FRIDAY}&partySize=2`,
     );
     expect(res.body.data).toMatchObject({ closed: true, slots: [] });
+  });
+
+  it('reports closed, not a large party, for a large party on a closed day', async () => {
+    db.prepare('DELETE FROM opening_hours WHERE weekday = 5').run();
+    const res = await request(app).get(
+      `/restaurants/test-bistro/availability?date=${FRIDAY}&partySize=20`,
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ closed: true, maxPartySize: 4, slots: [] });
+  });
+
+  it('answers 200 with no slots when the restaurant has no tables', async () => {
+    db.prepare('DELETE FROM dining_tables').run();
+    const res = await request(app).get(
+      `/restaurants/test-bistro/availability?date=${FRIDAY}&partySize=2`,
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ closed: false, maxPartySize: 0, slots: [] });
   });
 
   it('leaves out slots that have already started', async () => {

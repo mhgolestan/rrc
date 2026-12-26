@@ -16,7 +16,7 @@ import { SlotPicker } from '../components/SlotPicker.tsx';
 import { formatCalendarDate, formatClock, partyLabel, WEEKDAY_NAMES } from '../lib/format.ts';
 import { useApi } from '../lib/use-api.ts';
 
-const PARTY_SIZES = Array.from({ length: 12 }, (_, i) => i + 1);
+const PARTY_SIZES = Array.from({ length: 20 }, (_, i) => i + 1);
 
 export function RestaurantPage() {
   const { restaurantId = '' } = useParams();
@@ -151,7 +151,7 @@ function Slots({
   if (availability.loading) return <p className="muted">Checking tables...</p>;
   if (availability.error) return <ErrorBanner error={availability.error} />;
 
-  const { closed, slots } = availability.data;
+  const { closed, slots, maxPartySize } = availability.data;
   return (
     <div className="slots">
       <h2>
@@ -161,6 +161,11 @@ function Slots({
       {closed ? (
         <p className="empty-state">
           {restaurant.name} is closed on {WEEKDAY_NAMES[weekdayOf(date)]}s. Try another day.
+        </p>
+      ) : maxPartySize > 0 && partySize > maxPartySize ? (
+        <p className="empty-state">
+          We can't seat a party of {partySize} online. Please call the restaurant on{' '}
+          {restaurant.phone}. {restaurant.name} seats parties of up to {maxPartySize} online.
         </p>
       ) : slots.length === 0 ? (
         <p className="empty-state">No open tables left on this day. Try another day.</p>

@@ -60,13 +60,25 @@ export function insertRestaurant(
   return restaurant;
 }
 
-export function insertTables(db: Database, restaurantId: string, count: number): Table[] {
+/** `seats[i]` is the Seats of table i; tables beyond it get the default of 4. */
+export function insertTables(
+  db: Database,
+  restaurantId: string,
+  count: number,
+  seats: number[] = [],
+): Table[] {
+  if (seats.length > count) throw new Error(`${seats.length} seats given for ${count} tables`);
   const insert = db.prepare(
-    'INSERT INTO dining_tables (id, restaurant_id, label) VALUES (?, ?, ?)',
+    'INSERT INTO dining_tables (id, restaurant_id, label, seats) VALUES (?, ?, ?, ?)',
   );
   return Array.from({ length: count }, (_, i) => {
-    const table: Table = { id: `${restaurantId}-t${i + 1}`, restaurantId, label: `T${i + 1}` };
-    insert.run(table.id, table.restaurantId, table.label);
+    const table: Table = {
+      id: `${restaurantId}-t${i + 1}`,
+      restaurantId,
+      label: `T${i + 1}`,
+      seats: seats[i] ?? 4,
+    };
+    insert.run(table.id, table.restaurantId, table.label, table.seats);
     return table;
   });
 }

@@ -25,7 +25,7 @@ type Options = {
 
 export function reservationsRouter(db: Database, options: Options): Router {
   const router = Router();
-  const auth = requireDiner(options.sessionSecret);
+  const auth = requireDiner(options.sessionSecret, options.now);
 
   // Book a table. The service picks the table.
   router.post('/reservations', auth, (req, res) => {

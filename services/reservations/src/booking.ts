@@ -2,25 +2,36 @@ import { transaction, type Database } from '@rrc/db';
 import {
   addMinutes,
   minutesSinceMidnight,
+  smallestFittingTable,
   utcToZonedParts,
   type CreateReservationBody,
   type Reservation,
 } from '@rrc/shared';
 import { findRestaurantForBooking, type BookableRestaurant } from './data/restaurants.data.ts';
 import { insertReservation } from './data/reservations.data.ts';
-import { findFreeTable } from './data/tables.data.ts';
+import { largestTableSeats, listFreeTables } from './data/tables.data.ts';
 import { HttpError } from './http.ts';
 
 export type BookingRequest = CreateReservationBody & { dinerId: string };
 
 /**
- * Book the first free table at the requested time.
+ * Book the smallest free table that fits the party at the requested time.
  * The check and the insert share one write transaction, so two diners can't get the same table.
  */
 export function bookTable(db: Database, request: BookingRequest, now: Date): Reservation {
   const restaurant = findRestaurantForBooking(db, request.restaurantId);
   if (!restaurant) {
     throw new HttpError('RESTAURANT_NOT_FOUND', `No restaurant with id ${request.restaurantId}.`);
+  }
+
+  // A Large party can't be fixed by another time, so say so before any time check
+  const maxPartySize = largestTableSeats(db, restaurant.id);
+  if (request.partySize > maxPartySize) {
+    throw new HttpError(
+      'PARTY_TOO_LARGE',
+      `We can't seat a party of ${request.partySize} online. Please call ${restaurant.name} to book.`,
+      { maxPartySize },
+    );
   }
 
   // Normalize to Date#toISOString() so stored times compare correctly as text
@@ -32,11 +43,14 @@ export function bookTable(db: Database, request: BookingRequest, now: Date): Res
   const endsAt = addMinutes(startsAt, restaurant.seatingMinutes);
 
   return transaction(db, () => {
-    const table = findFreeTable(db, restaurant.id, startsAt, endsAt);
+    const table = smallestFittingTable(
+      listFreeTables(db, restaurant.id, startsAt, endsAt),
+      request.partySize,
+    );
     if (!table) {
       throw new HttpError(
         'SLOT_UNAVAILABLE',
-        'Every table is taken at that time. Try another time.',
+        'No table is free for your party at that time. Try another time.',
       );
     }
     return insertReservation(db, {
