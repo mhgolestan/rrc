@@ -158,14 +158,14 @@ function Slots({
         {formatCalendarDate(date)} &middot; {partyLabel(partySize)}
       </h2>
       <ErrorBanner error={bookingError} />
-      {partySize > maxPartySize ? (
+      {closed ? (
+        <p className="empty-state">
+          {restaurant.name} is closed on {WEEKDAY_NAMES[weekdayOf(date)]}s. Try another day.
+        </p>
+      ) : maxPartySize > 0 && partySize > maxPartySize ? (
         <p className="empty-state">
           We can't seat a party of {partySize} online. Please call the restaurant on{' '}
           {restaurant.phone}. {restaurant.name} seats parties of up to {maxPartySize} online.
-        </p>
-      ) : closed ? (
-        <p className="empty-state">
-          {restaurant.name} is closed on {WEEKDAY_NAMES[weekdayOf(date)]}s. Try another day.
         </p>
       ) : slots.length === 0 ? (
         <p className="empty-state">No open tables left on this day. Try another day.</p>

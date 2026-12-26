@@ -65,6 +65,25 @@ describe('RestaurantPage party size', () => {
     expect(screen.queryByText(/No open tables left/)).not.toBeInTheDocument();
   });
 
+  it('says closed, not call us, for a large party on a closed day', async () => {
+    stubFetch(
+      { data: restaurant, error: null },
+      { data: availability(2, 8), error: null },
+      { data: { ...availability(20, 8), closed: true }, error: null },
+    );
+    renderPage();
+    await userEvent.selectOptions(await screen.findByLabelText('Party size'), '20');
+    expect(await screen.findByText(/is closed on/)).toBeInTheDocument();
+    expect(screen.queryByText(/can't seat a party/)).not.toBeInTheDocument();
+  });
+
+  it('shows the ordinary no-open-tables message when the restaurant has no tables', async () => {
+    stubFetch({ data: restaurant, error: null }, { data: availability(2, 0), error: null });
+    renderPage();
+    expect(await screen.findByText(/No open tables left on this day/)).toBeInTheDocument();
+    expect(screen.queryByText(/up to 0/)).not.toBeInTheDocument();
+  });
+
   it('keeps the no-open-tables message for a party that fits', async () => {
     stubFetch({ data: restaurant, error: null }, { data: availability(2, 8), error: null });
     renderPage();

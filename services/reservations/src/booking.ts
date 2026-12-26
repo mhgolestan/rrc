@@ -3,7 +3,6 @@ import {
   addMinutes,
   minutesSinceMidnight,
   smallestFittingTable,
-  tableFits,
   utcToZonedParts,
   type CreateReservationBody,
   type Reservation,
@@ -27,7 +26,7 @@ export function bookTable(db: Database, request: BookingRequest, now: Date): Res
 
   // A Large party can't be fixed by another time, so say so before any time check
   const maxPartySize = largestTableSeats(db, restaurant.id);
-  if (!tableFits({ seats: maxPartySize }, request.partySize)) {
+  if (request.partySize > maxPartySize) {
     throw new HttpError(
       'PARTY_TOO_LARGE',
       `We can't seat a party of ${request.partySize} online. Please call ${restaurant.name} to book.`,

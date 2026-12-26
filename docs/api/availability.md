@@ -63,6 +63,8 @@ already started, or have no open table that fits the party, are left out.
 
 `tablesOpen` counts only free tables whose seats are at least `partySize`. `maxPartySize` is the
 most seats at any table of the restaurant. A party larger than `maxPartySize` (a large party) is
-not an error: the response is `200` with `closed: false` and an empty `slots` list.
+not an error: the response is `200` with `closed: false` and an empty `slots` list, unless the
+restaurant is closed that day, in which case `closed` is `true` (the closed check comes first). A
+restaurant with no tables has `maxPartySize` 0 and never has slots.
 
 Errors: `VALIDATION_FAILED`, `RESTAURANT_NOT_FOUND`.

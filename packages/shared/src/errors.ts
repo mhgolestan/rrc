@@ -19,7 +19,7 @@ export const ERROR_CODES = {
   RESERVATION_ALREADY_STARTED: 422,
   /** Registration with an email that already has an account */
   EMAIL_TAKEN: 409,
-  /** Every table is taken for the requested time */
+  /** No free table fits the party at the requested time */
   SLOT_UNAVAILABLE: 409,
   /** The party is bigger than the Seats of every table. details.maxPartySize holds the largest. */
   PARTY_TOO_LARGE: 422,

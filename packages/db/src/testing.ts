@@ -67,6 +67,7 @@ export function insertTables(
   count: number,
   seats: number[] = [],
 ): Table[] {
+  if (seats.length > count) throw new Error(`${seats.length} seats given for ${count} tables`);
   const insert = db.prepare(
     'INSERT INTO dining_tables (id, restaurant_id, label, seats) VALUES (?, ?, ?, ?)',
   );
