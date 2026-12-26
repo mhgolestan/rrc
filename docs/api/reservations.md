@@ -98,8 +98,13 @@ The booking gets the smallest free table whose seats are at least `partySize` (t
 }
 ```
 
-Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESTAURANT_NOT_FOUND`, `SLOT_IN_PAST`,
+Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESTAURANT_NOT_FOUND`, `PARTY_TOO_LARGE`, `SLOT_IN_PAST`,
 `RESTAURANT_CLOSED`, `SLOT_UNAVAILABLE`.
+
+`PARTY_TOO_LARGE` (422) means the party is bigger than the seats of every table at the restaurant.
+`details.maxPartySize` is the largest party it can seat. It is checked right after the restaurant
+is found, before the time checks, because another time can't fix it. `SLOT_UNAVAILABLE` still means
+a table fits but is taken.
 
 ### GET /reservations
 

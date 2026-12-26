@@ -3,13 +3,14 @@ import {
   addMinutes,
   minutesSinceMidnight,
   smallestFittingTable,
+  tableFits,
   utcToZonedParts,
   type CreateReservationBody,
   type Reservation,
 } from '@rrc/shared';
 import { findRestaurantForBooking, type BookableRestaurant } from './data/restaurants.data.ts';
 import { insertReservation } from './data/reservations.data.ts';
-import { listFreeTables } from './data/tables.data.ts';
+import { largestTableSeats, listFreeTables } from './data/tables.data.ts';
 import { HttpError } from './http.ts';
 
 export type BookingRequest = CreateReservationBody & { dinerId: string };
@@ -22,6 +23,16 @@ export function bookTable(db: Database, request: BookingRequest, now: Date): Res
   const restaurant = findRestaurantForBooking(db, request.restaurantId);
   if (!restaurant) {
     throw new HttpError('RESTAURANT_NOT_FOUND', `No restaurant with id ${request.restaurantId}.`);
+  }
+
+  // A Large party can't be fixed by another time, so say so before any time check
+  const maxPartySize = largestTableSeats(db, restaurant.id);
+  if (!tableFits({ seats: maxPartySize }, request.partySize)) {
+    throw new HttpError(
+      'PARTY_TOO_LARGE',
+      `We can't seat a party of ${request.partySize} online. Please call ${restaurant.name} to book.`,
+      { maxPartySize },
+    );
   }
 
   // Normalize to Date#toISOString() so stored times compare correctly as text
