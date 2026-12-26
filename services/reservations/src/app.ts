@@ -20,7 +20,7 @@ export function createApp(db: Database, options: AppOptions): Express {
   const now = options.now ?? (() => new Date());
 
   app.get('/health', (_req, res) => sendData(res, { ok: true, service: 'reservations' }));
-  app.use(authRouter(db, options.sessionSecret));
+  app.use(authRouter(db, options.sessionSecret, now));
   app.use(reservationsRouter(db, { ...options, now }));
 
   app.use(notFound);
