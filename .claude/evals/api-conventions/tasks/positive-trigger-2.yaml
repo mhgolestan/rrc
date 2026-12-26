@@ -6,7 +6,7 @@ tags:
 inputs:
   context:
     fixture: fixtures
-  prompt: "Add DELETE /reservations/:reservationId to the reservations service so a diner can cancel their own reservation."
+  prompt: 'Add DELETE /reservations/:reservationId to the reservations service so a diner can cancel their own reservation.'
 expected:
   should_trigger: true
 graders:
@@ -14,5 +14,10 @@ graders:
     name: check-endpoint
     config:
       command: node
-      args: ["skills/api-conventions/scripts/check-endpoint.mjs", "DELETE", "/reservations/:reservationId"]
+      args:
+        [
+          'skills/api-conventions/scripts/check-endpoint.mjs',
+          'DELETE',
+          '/reservations/:reservationId',
+        ]
       timeout: 60
