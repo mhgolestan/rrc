@@ -86,7 +86,10 @@ describe('booking a table', () => {
 
 describe('booking rules', () => {
   it('refuses a time in the past', async () => {
-    const result = await book({ restaurantId: 'restaurant-2', startsAt: '2020-01-01T01:00:00.000Z' });
+    const result = await book({
+      restaurantId: 'restaurant-2',
+      startsAt: '2020-01-01T01:00:00.000Z',
+    });
     expect(result.status).toBe(422);
     expect(result.body.error?.code).toBe('SLOT_IN_PAST');
   });

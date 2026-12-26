@@ -1,8 +1,8 @@
 ---
 name: api-conventions
-description: "Conventions for RRC HTTP endpoints: response envelope, error codes, route files, time handling. USE FOR: add an endpoint, add or change an API route, return an error from a route, add a request schema. DO NOT USE FOR: web UI, CSS, database migrations."
+description: 'Conventions for RRC HTTP endpoints: response envelope, error codes, route files, time handling. USE FOR: add an endpoint, add or change an API route, return an error from a route, add a request schema. DO NOT USE FOR: web UI, CSS, database migrations.'
 user-invocable: false
-paths: 
+paths:
 ---
 
 ### Every new or changed endpoint needs

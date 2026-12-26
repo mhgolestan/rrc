@@ -14,5 +14,5 @@ graders:
     name: check-endpoint
     config:
       command: node
-      args: ["skills/api-conventions/scripts/check-endpoint.mjs", "GET", "/reservations"]
+      args: ['skills/api-conventions/scripts/check-endpoint.mjs', 'GET', '/reservations']
       timeout: 60

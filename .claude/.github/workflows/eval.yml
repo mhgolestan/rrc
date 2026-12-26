@@ -11,7 +11,7 @@ on:
       eval-path:
         description: 'Reviewed evaluation file to execute'
         type: string
-        default: "evals/my-skill/eval.yaml"
+        default: 'evals/my-skill/eval.yaml'
 
 permissions:
   contents: read
@@ -39,9 +39,9 @@ jobs:
         run: waza --version
       - name: Inventory evaluation configuration offline
         env:
-          SKILLS_PATH: "skills/"
-          EVALS_PATH: "evals/"
-          EVAL_FILE: "eval.yaml"
+          SKILLS_PATH: 'skills/'
+          EVALS_PATH: 'evals/'
+          EVAL_FILE: 'eval.yaml'
         run: |
           if [ ! -d "$EVALS_PATH" ]; then
             echo "::error::Evaluation directory is missing: $EVALS_PATH"

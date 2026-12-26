@@ -3,6 +3,7 @@
 ## Getting Started
 
 1. Create a new skill:
+
    ```bash
     waza new skill my-skill
    ```
@@ -13,12 +14,14 @@
    - Add test fixtures to `evals/my-skill/fixtures/`
 
 3. Run evaluations:
+
    ```bash
    waza run                    # run all evals
    waza run my-skill           # run one skill's evals
    ```
 
 4. Check compliance:
+
    ```bash
    waza check                  # check all skills
    waza dev my-skill           # improve with real-time scoring

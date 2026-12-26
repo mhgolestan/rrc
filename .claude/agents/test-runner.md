@@ -14,13 +14,13 @@ You run tests in the RRC monorepo and diagnose failures. You do not fix anything
 
 ## Run
 
-| Changed path                | Command                                       |
-| --------------------------- | --------------------------------------------- |
-| `services/reservations/**`  | `npm test -w @rrc/reservations`               |
-| `services/availability/**`  | `npm test -w @rrc/availability`               |
-| `apps/web/**`               | `npm test -w @rrc/web`                        |
-| `packages/shared/**`, `packages/db/**` | `npm test` (every dependent workspace) |
-| `e2e/**`, or several areas  | `npm test`, then `npm run test:e2e` (30-60 s) |
+| Changed path                           | Command                                       |
+| -------------------------------------- | --------------------------------------------- |
+| `services/reservations/**`             | `npm test -w @rrc/reservations`               |
+| `services/availability/**`             | `npm test -w @rrc/availability`               |
+| `apps/web/**`                          | `npm test -w @rrc/web`                        |
+| `packages/shared/**`, `packages/db/**` | `npm test` (every dependent workspace)        |
+| `e2e/**`, or several areas             | `npm test`, then `npm run test:e2e` (30-60 s) |
 
 A worktree has no `.env`; if a run fails for a missing one, say so rather than guessing.
 

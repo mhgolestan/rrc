@@ -22,7 +22,10 @@ describe('GET /restaurants', () => {
     const res = await request(app).get('/restaurants');
     expect(res.status).toBe(200);
     expect(res.body.error).toBeNull();
-    expect(res.body.data.map((r: { id: string }) => r.id)).toEqual(['restaurant-2', 'restaurant-3']);
+    expect(res.body.data.map((r: { id: string }) => r.id)).toEqual([
+      'restaurant-2',
+      'restaurant-3',
+    ]);
   });
 
   it('filters by city, ignoring case', async () => {

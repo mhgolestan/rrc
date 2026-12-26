@@ -3,3 +3,10 @@ dist/
 coverage/
 .data/
 package-lock.json
+
+# Vendored skill installs (the repo-authored api-conventions skill stays checked) and eval fixtures
+.agents/skills/*
+!.agents/skills/api-conventions
+.claude/skills/*
+!.claude/skills/api-conventions
+.claude/evals/*/fixtures/
