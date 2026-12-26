@@ -35,3 +35,11 @@ export function listFreeTables(
     seats: row.seats,
   }));
 }
+
+/** The Seats of the restaurant's largest table, or 0 if it has none. */
+export function largestTableSeats(db: Database, restaurantId: string): number {
+  const row = db
+    .prepare('SELECT MAX(seats) AS max_seats FROM dining_tables WHERE restaurant_id = ?')
+    .get(restaurantId) as { max_seats: number | null };
+  return row.max_seats ?? 0;
+}

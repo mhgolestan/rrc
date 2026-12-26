@@ -156,6 +156,31 @@ describe('POST /reservations table assignment', () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('SLOT_UNAVAILABLE');
   });
+
+  it('rejects a large party with PARTY_TOO_LARGE and the largest table size', async () => {
+    ctx = setup(2, [2, 6]);
+    const res = await book({ partySize: 7 });
+    expect(res.status).toBe(422);
+    expect(res.body.data).toBeNull();
+    expect(res.body.error).toMatchObject({
+      code: 'PARTY_TOO_LARGE',
+      details: { maxPartySize: 6 },
+    });
+  });
+
+  it('reports PARTY_TOO_LARGE before the past and closed-hours checks', async () => {
+    ctx = setup(1, [4]);
+    const past = await book({ partySize: 5, startsAt: '2026-11-30T01:00:00.000Z' });
+    expect(past.body.error.code).toBe('PARTY_TOO_LARGE');
+    const closed = await book({ partySize: 5, startsAt: '2026-12-05T03:00:00.000Z' });
+    expect(closed.body.error.code).toBe('PARTY_TOO_LARGE');
+  });
+
+  it('reports PARTY_TOO_LARGE even when the largest table is taken', async () => {
+    ctx = setup(1, [4]);
+    await book({ partySize: 4 });
+    expect((await book({ partySize: 5 })).body.error.code).toBe('PARTY_TOO_LARGE');
+  });
 });
 
 describe('GET /reservations', () => {

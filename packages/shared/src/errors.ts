@@ -21,6 +21,8 @@ export const ERROR_CODES = {
   EMAIL_TAKEN: 409,
   /** Every table is taken for the requested time */
   SLOT_UNAVAILABLE: 409,
+  /** The party is bigger than the Seats of every table. details.maxPartySize holds the largest. */
+  PARTY_TOO_LARGE: 422,
   /** The requested time has already started */
   SLOT_IN_PAST: 422,
   /** The restaurant is closed on the requested date or at the requested time */
