@@ -3,3 +3,8 @@ dist/
 coverage/
 .data/
 package-lock.json
+
+# Vendored skill installs and eval fixtures: not authored here
+.agents/
+.claude/skills/
+.claude/evals/
