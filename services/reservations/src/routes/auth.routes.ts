@@ -13,7 +13,11 @@ import {
 } from '../data/diners.data.ts';
 import { HttpError, parseRequest, sendData } from '../http.ts';
 
-export function authRouter(db: Database, sessionSecret: string): Router {
+export function authRouter(
+  db: Database,
+  sessionSecret: string,
+  now: () => Date = () => new Date(),
+): Router {
   const router = Router();
 
   // Create an account and log in
@@ -28,7 +32,7 @@ export function authRouter(db: Database, sessionSecret: string): Router {
       phone: body.phone ?? null,
       passwordHash: await hashPassword(body.password),
     });
-    sendData(res, { token: issueToken(diner.id, sessionSecret), diner }, 201);
+    sendData(res, { token: issueToken(diner.id, sessionSecret, now()), diner }, 201);
   });
 
   // Log in with email and password
@@ -43,18 +47,18 @@ export function authRouter(db: Database, sessionSecret: string): Router {
     if (needsRehash(found.passwordHash)) {
       updatePasswordHash(db, found.diner.id, await hashPassword(password));
     }
-    sendData(res, { token: issueToken(found.diner.id, sessionSecret), diner: found.diner });
+    sendData(res, { token: issueToken(found.diner.id, sessionSecret, now()), diner: found.diner });
   });
 
   // The logged-in diner
-  router.get('/auth/me', requireDiner(sessionSecret), (_req, res) => {
+  router.get('/auth/me', requireDiner(sessionSecret, now), (_req, res) => {
     const diner = findDinerById(db, currentDinerId(res));
     if (!diner) throw new HttpError('UNAUTHENTICATED', 'Log in to continue.');
     sendData(res, diner);
   });
 
   // Change the logged-in diner's name and/or phone number
-  router.patch('/auth/me', requireDiner(sessionSecret), (req, res) => {
+  router.patch('/auth/me', requireDiner(sessionSecret, now), (req, res) => {
     const body = parseRequest(UpdateDinerBody, req.body);
     const diner = updateDiner(db, currentDinerId(res), body);
     if (!diner) throw new HttpError('UNAUTHENTICATED', 'Log in to continue.');
