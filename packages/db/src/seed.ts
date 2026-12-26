@@ -163,6 +163,9 @@ export const SEED_RESTAURANTS: SeedRestaurant[] = [
   },
 ];
 
+/** Seats cycle through this mix, so every restaurant gets small, medium and large tables. */
+const SEED_TABLE_SEATS = [2, 4, 2, 4, 6, 4, 8, 2, 4, 6];
+
 const OTHER_DINERS = [
   {
     id: 'din_SEED000002',
@@ -247,7 +250,7 @@ function writeSeed(db: Database, options: SeedOptions): SeedSummary {
     'INSERT INTO opening_hours (restaurant_id, weekday, opens, closes) VALUES (?, ?, ?, ?)',
   );
   const insertTable = db.prepare(
-    'INSERT INTO dining_tables (id, restaurant_id, label) VALUES (?, ?, ?)',
+    'INSERT INTO dining_tables (id, restaurant_id, label, seats) VALUES (?, ?, ?, ?)',
   );
   const insertDiner = db.prepare(
     'INSERT INTO diners (id, email, name, phone, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -292,7 +295,12 @@ function writeSeed(db: Database, options: SeedOptions): SeedSummary {
     const tableIds: string[] = [];
     for (let n = 1; n <= restaurant.tableCount; n++) {
       const tableId = `${restaurant.id}-t${n}`;
-      insertTable.run(tableId, restaurant.id, `T${n}`);
+      insertTable.run(
+        tableId,
+        restaurant.id,
+        `T${n}`,
+        SEED_TABLE_SEATS[(n - 1) % SEED_TABLE_SEATS.length] ?? 4,
+      );
       tableIds.push(tableId);
       tables++;
     }
