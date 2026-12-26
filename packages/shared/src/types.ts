@@ -57,6 +57,8 @@ export type Reservation = {
   startsAt: string;
   endsAt: string;
   status: ReservationStatus;
+  /** Diner's note for the restaurant, for example a high chair or an allergy */
+  specialRequests: string | null;
   createdAt: string;
 };
 

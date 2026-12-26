@@ -15,6 +15,7 @@ const reservation: ReservationDetail = {
   startsAt: '2026-12-04T18:00:00.000Z',
   endsAt: '2026-12-04T19:30:00.000Z',
   status: 'confirmed',
+  specialRequests: null,
   createdAt: '2026-11-18T15:00:00.000Z',
   tableLabel: 'T3',
   restaurant: {
@@ -52,6 +53,12 @@ describe('ConfirmationPage', () => {
     expect(screen.getByText('Friday, December 4')).toBeInTheDocument();
     expect(screen.getByTestId('reservation-time')).toHaveTextContent(/^7:00 PM/);
     expect(screen.getByText('2 guests')).toBeInTheDocument();
+  });
+
+  it('shows special requests only when present', async () => {
+    stubFetch({ data: { ...reservation, specialRequests: 'High chair' }, error: null });
+    renderPage();
+    expect(await screen.findByTestId('special-requests')).toHaveTextContent('High chair');
   });
 
   it('sends the token and asks for the right reservation', async () => {

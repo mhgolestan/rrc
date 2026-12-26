@@ -33,6 +33,31 @@ describe('POST /reservations', () => {
     });
   });
 
+  it('stores trimmed special requests and returns them on read', async () => {
+    const res = await book({ specialRequests: '  High chair, nut allergy  ' });
+    expect(res.status).toBe(201);
+    expect(res.body.data.specialRequests).toBe('High chair, nut allergy');
+    const got = await request(ctx.app)
+      .get(`/reservations/${res.body.data.id}`)
+      .set('Authorization', `Bearer ${ctx.token}`);
+    expect(got.body.data.specialRequests).toBe('High chair, nut allergy');
+    const list = await request(ctx.app)
+      .get('/reservations')
+      .set('Authorization', `Bearer ${ctx.token}`);
+    expect(list.body.data[0].specialRequests).toBe('High chair, nut allergy');
+  });
+
+  it('returns null special requests when omitted or blank', async () => {
+    expect((await book({})).body.data.specialRequests).toBeNull();
+    expect((await book({ specialRequests: '   ' })).body.data.specialRequests).toBeNull();
+  });
+
+  it('rejects special requests over 500 characters', async () => {
+    const res = await book({ specialRequests: 'x'.repeat(501) });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
   it('gives the next booking at the same time a different table', async () => {
     await book({});
     const res = await book({});

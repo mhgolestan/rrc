@@ -105,12 +105,13 @@ export function insertReservation(
     id: newId('rsv'),
     partySize: 2,
     status: 'confirmed',
+    specialRequests: null,
     createdAt: new Date().toISOString(),
     ...fields,
   };
   db.prepare(
-    `INSERT INTO reservations (id, restaurant_id, table_id, diner_id, party_size, starts_at, ends_at, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO reservations (id, restaurant_id, table_id, diner_id, party_size, starts_at, ends_at, status, special_requests, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     reservation.id,
     reservation.restaurantId,
@@ -120,6 +121,7 @@ export function insertReservation(
     reservation.startsAt,
     reservation.endsAt,
     reservation.status,
+    reservation.specialRequests,
     reservation.createdAt,
   );
   return reservation;

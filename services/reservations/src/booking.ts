@@ -44,6 +44,7 @@ export function bookTable(db: Database, request: BookingRequest, now: Date): Res
       tableId: table.id,
       dinerId: request.dinerId,
       partySize: request.partySize,
+      specialRequests: request.specialRequests,
       startsAt,
       endsAt,
       createdAt: now.toISOString(),

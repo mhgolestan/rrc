@@ -42,6 +42,13 @@ export const CreateReservationBody = z.object({
   restaurantId: id,
   startsAt: UtcInstant,
   partySize: PartySize,
+  // empty or missing means none
+  specialRequests: z
+    .string()
+    .trim()
+    .max(500)
+    .nullish()
+    .transform((v) => v || null),
 });
 export type CreateReservationBody = z.infer<typeof CreateReservationBody>;
 
