@@ -68,3 +68,17 @@ These apply to every HTTP endpoint in `services/*`.
 - A request schema in `packages/shared/src/schemas.ts`
 - A test in `test/<resource>.routes.test.ts`, inside `describe('<METHOD> <path>')`
 - An entry in `docs/api/<service>.md` under a `### <METHOD> <path>` heading
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues for `mhgolestan/rrc` (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-label vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
