@@ -27,7 +27,8 @@ function Confirmation({ token, reservationId }: { token: string; reservationId: 
   if (reservation.loading) return <p className="muted">Loading your reservation...</p>;
   if (reservation.error) return <ErrorBanner error={reservation.error} />;
 
-  const { restaurant, startsAt, partySize, tableLabel, status, id } = reservation.data;
+  const { restaurant, startsAt, partySize, tableLabel, status, id, specialRequests } =
+    reservation.data;
   return (
     <article className="confirmation">
       <p className={`status status-${status}`}>{STATUS_LABELS[status]}</p>
@@ -58,6 +59,12 @@ function Confirmation({ token, reservationId }: { token: string; reservationId: 
           <dt>Table</dt>
           <dd>{tableLabel}</dd>
         </div>
+        {specialRequests && (
+          <div>
+            <dt>Special requests</dt>
+            <dd data-testid="special-requests">{specialRequests}</dd>
+          </div>
+        )}
       </dl>
 
       <p className="muted small">

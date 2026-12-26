@@ -60,11 +60,12 @@ Body (`UpdateDinerBody`), send at least one:
 
 Body (`CreateReservationBody`):
 
-| Field          | Type   | Notes                                             |
-| -------------- | ------ | ------------------------------------------------- |
-| `restaurantId` | string |                                                   |
-| `startsAt`     | string | UTC, ending in `Z`. Use a slot from availability. |
-| `partySize`    | number | 1-20                                              |
+| Field             | Type   | Notes                                                                    |
+| ----------------- | ------ | ------------------------------------------------------------------------ |
+| `restaurantId`    | string |                                                                          |
+| `startsAt`        | string | UTC, ending in `Z`. Use a slot from availability.                        |
+| `partySize`       | number | 1-20                                                                     |
+| `specialRequests` | string | Optional note, trimmed, up to 500 characters. Empty is stored as `null`. |
 
 `201` with a `ReservationDetail` and a `Location: /reservations/<id>` header.
 
@@ -79,6 +80,7 @@ Body (`CreateReservationBody`):
     "startsAt": "2026-12-04T18:00:00.000Z",
     "endsAt": "2026-12-04T19:30:00.000Z",
     "status": "confirmed",
+    "specialRequests": "High chair please",
     "createdAt": "2026-11-18T15:00:00.000Z",
     "tableLabel": "T3",
     "restaurant": {
@@ -100,13 +102,14 @@ Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESTAURANT_NOT_FOUND`, `SLOT_IN
 ### GET /reservations
 
 **Auth.** The logged-in diner's upcoming reservations: `confirmed` and starting at or after the
-current time, soonest first. `200` with an array of `ReservationDetail` (empty if none).
+current time, soonest first. `200` with an array of `ReservationDetail` (empty if none). Each
+includes `specialRequests` (`string` or `null`).
 
 Errors: `UNAUTHENTICATED`.
 
 ### GET /reservations/:reservationId
 
-**Auth.** One of the logged-in diner's reservations, as a `ReservationDetail`.
+**Auth.** One of the logged-in diner's reservations, as a `ReservationDetail`, including `specialRequests` (`string` or `null`).
 
 Errors: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `RESERVATION_NOT_FOUND` (also returned for a
 reservation that belongs to another diner).

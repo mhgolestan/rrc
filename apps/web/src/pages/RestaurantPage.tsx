@@ -31,6 +31,7 @@ function Booking({ restaurant }: { restaurant: RestaurantWithHours }) {
   const today = restaurantToday(restaurant.timeZone);
   const [date, setDate] = useState(today);
   const [partySize, setPartySize] = useState(2);
+  const [specialRequests, setSpecialRequests] = useState('');
 
   return (
     <div className="restaurant-layout">
@@ -65,9 +66,23 @@ function Booking({ restaurant }: { restaurant: RestaurantWithHours }) {
               ))}
             </select>
           </label>
+          <label>
+            Special requests (optional)
+            <textarea
+              value={specialRequests}
+              maxLength={500}
+              placeholder="High chair, food allergy, ..."
+              onChange={(event) => setSpecialRequests(event.target.value)}
+            />
+          </label>
         </form>
 
-        <Slots restaurant={restaurant} date={date} partySize={partySize} />
+        <Slots
+          restaurant={restaurant}
+          date={date}
+          partySize={partySize}
+          specialRequests={specialRequests}
+        />
       </section>
 
       <aside className="hours-card">
@@ -95,10 +110,12 @@ function Slots({
   restaurant,
   date,
   partySize,
+  specialRequests,
 }: {
   restaurant: RestaurantWithHours;
   date: string;
   partySize: number;
+  specialRequests: string;
 }) {
   const navigate = useNavigate();
   const { session } = useSession();
@@ -122,6 +139,7 @@ function Slots({
         restaurantId: restaurant.id,
         startsAt: slot.startsAt,
         partySize,
+        specialRequests: specialRequests || null,
       });
       navigate(`/reservations/${reservation.id}`);
     } catch (error) {

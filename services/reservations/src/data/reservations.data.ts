@@ -10,6 +10,7 @@ type ReservationRow = {
   starts_at: string;
   ends_at: string;
   status: ReservationStatus;
+  special_requests: string | null;
   created_at: string;
 };
 
@@ -23,6 +24,7 @@ function toReservation(row: ReservationRow): Reservation {
     startsAt: row.starts_at,
     endsAt: row.ends_at,
     status: row.status,
+    specialRequests: row.special_requests,
     createdAt: row.created_at,
   };
 }
@@ -33,8 +35,8 @@ export function insertReservation(
 ): Reservation {
   const reservation: Reservation = { id: newId('rsv'), status: 'confirmed', ...fields };
   db.prepare(
-    `INSERT INTO reservations (id, restaurant_id, table_id, diner_id, party_size, starts_at, ends_at, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO reservations (id, restaurant_id, table_id, diner_id, party_size, starts_at, ends_at, status, special_requests, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     reservation.id,
     reservation.restaurantId,
@@ -44,6 +46,7 @@ export function insertReservation(
     reservation.startsAt,
     reservation.endsAt,
     reservation.status,
+    reservation.specialRequests,
     reservation.createdAt,
   );
   return reservation;

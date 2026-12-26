@@ -248,6 +248,7 @@ label {
 }
 
 input,
+textarea,
 select {
   font: inherit;
   font-weight: 400;
